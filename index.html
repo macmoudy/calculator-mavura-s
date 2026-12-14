@@ -1,0 +1,359 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>mavura tech calculator</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #101827;
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+
+        .calculator {
+            width: 100%;
+            max-width: 360px;
+            background: #1e293b;
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.4);
+        }
+
+        .display {
+            background: #080e1b;
+            padding: 20px 12px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            text-align: right;
+        }
+
+        #history {
+            color: #94a3b8;
+            min-height: 20px;
+            font-size: 14px;
+        }
+
+        #display {
+            width: 100%;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: white;
+            text-align: right;
+            font-size: 36px;
+            font-weight: bold;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        button {
+            height: 65px;
+            border: none;
+            border-radius: 12px;
+            background: #334155;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        button:hover {
+            background: #475569;
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        .utility {
+            background: #64748b;
+        }
+
+        .operator {
+            background: #2563eb;
+        }
+
+        .equals {
+            background: #16a34a;
+        }
+
+        .zero {
+            grid-column: span 2;
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="calculator">
+
+        <div class="display">
+            <div id="history"></div>
+            <input type="text" id="display" value="0" readonly>
+        </div>
+
+        <div class="buttons">
+
+            <button class="utility" data-action="clear">AC</button>
+            <button class="utility" data-action="delete">DEL</button>
+            <button class="utility" data-action="sign">±</button>
+            <button class="operator" data-operator="/">÷</button>
+
+            <button data-number="7">7</button>
+            <button data-number="8">8</button>
+            <button data-number="9">9</button>
+            <button class="operator" data-operator="*">×</button>
+
+            <button data-number="4">4</button>
+            <button data-number="5">5</button>
+            <button data-number="6">6</button>
+            <button class="operator" data-operator="-">−</button>
+
+            <button data-number="1">1</button>
+            <button data-number="2">2</button>
+            <button data-number="3">3</button>
+            <button class="operator" data-operator="+">+</button>
+
+            <button class="zero" data-number="0">0</button>
+            <button data-action="decimal">.</button>
+            <button class="equals" data-action="calculate">=</button>
+
+        </div>
+        <p style = "color: white">developed by mohamed sultan mavura</p>
+    </main>
+
+    <script>
+        const display = document.getElementById("display");
+        const history = document.getElementById("history");
+
+        let currentValue = "0";
+        let previousValue = null;
+        let operator = null;
+        let shouldReset = false;
+
+        // Update display
+        function updateDisplay() {
+            display.value = currentValue;
+        }
+
+        // Enter numbers
+        function enterNumber(number) {
+            if (currentValue === "Error" || shouldReset) {
+                currentValue = number;
+                shouldReset = false;
+            } else if (currentValue === "0") {
+                currentValue = number;
+            } else if (currentValue.replace("-", "").length < 15) {
+                currentValue += number;
+            }
+
+            updateDisplay();
+        }
+
+        // Enter decimal
+        function enterDecimal() {
+            if (currentValue === "Error" || shouldReset) {
+                currentValue = "0.";
+                shouldReset = false;
+            } else if (!currentValue.includes(".")) {
+                currentValue += ".";
+            }
+
+            updateDisplay();
+        }
+
+        // Select operation
+        function chooseOperator(selectedOperator) {
+            if (currentValue === "Error") return;
+
+            if (operator && !shouldReset) {
+                calculate();
+
+                if (currentValue === "Error") return;
+            }
+
+            previousValue = parseFloat(currentValue);
+            operator = selectedOperator;
+
+            history.textContent =
+                `${previousValue} ${operator}`;
+
+            shouldReset = true;
+        }
+
+        // Perform calculation
+        function calculate() {
+            if (operator === null || previousValue === null) return;
+
+            const secondValue = parseFloat(currentValue);
+            let result;
+
+            switch (operator) {
+                case "+":
+                    result = previousValue + secondValue;
+                    break;
+
+                case "-":
+                    result = previousValue - secondValue;
+                    break;
+
+                case "*":
+                    result = previousValue * secondValue;
+                    break;
+
+                case "/":
+                    if (secondValue === 0) {
+                        currentValue = "Error";
+                        history.textContent = "Cannot divide by zero";
+                        operator = null;
+                        previousValue = null;
+                        shouldReset = true;
+                        updateDisplay();
+                        return;
+                    }
+
+                    result = previousValue / secondValue;
+                    break;
+            }
+
+            history.textContent =
+                `${previousValue} ${operator} ${secondValue} =`;
+
+            currentValue = String(
+                Number(result.toPrecision(12))
+            );
+
+            operator = null;
+            previousValue = null;
+            shouldReset = true;
+
+            updateDisplay();
+        }
+
+        // Clear calculator
+        function clearCalculator() {
+            currentValue = "0";
+            previousValue = null;
+            operator = null;
+            shouldReset = false;
+            history.textContent = "";
+
+            updateDisplay();
+        }
+
+        // Delete last digit
+        function deleteNumber() {
+            if (currentValue === "Error" || shouldReset) {
+                currentValue = "0";
+                shouldReset = false;
+            } else {
+                currentValue = currentValue.length > 1
+                    ? currentValue.slice(0, -1)
+                    : "0";
+
+                if (currentValue === "-") {
+                    currentValue = "0";
+                }
+            }
+
+            updateDisplay();
+        }
+
+        // Change positive/negative
+        function changeSign() {
+            if (currentValue === "0" || currentValue === "Error") return;
+
+            currentValue = currentValue.startsWith("-")
+                ? currentValue.slice(1)
+                : "-" + currentValue;
+
+            updateDisplay();
+        }
+
+        // Handle button clicks
+        document.querySelectorAll("button").forEach(button => {
+
+            button.addEventListener("click", () => {
+
+                if (button.dataset.number !== undefined) {
+                    enterNumber(button.dataset.number);
+                }
+
+                if (button.dataset.operator) {
+                    chooseOperator(button.dataset.operator);
+                }
+
+                switch (button.dataset.action) {
+
+                    case "clear":
+                        clearCalculator();
+                        break;
+
+                    case "delete":
+                        deleteNumber();
+                        break;
+
+                    case "decimal":
+                        enterDecimal();
+                        break;
+
+                    case "calculate":
+                        calculate();
+                        break;
+
+                    case "sign":
+                        changeSign();
+                        break;
+                }
+            });
+        });
+
+        // Keyboard support
+        document.addEventListener("keydown", event => {
+
+            if (/^[0-9]$/.test(event.key)) {
+                enterNumber(event.key);
+            }
+
+            if (["+", "-", "*", "/"].includes(event.key)) {
+                chooseOperator(event.key);
+            }
+
+            if (event.key === ".") {
+                enterDecimal();
+            }
+
+            if (event.key === "Enter" || event.key === "=") {
+                calculate();
+            }
+
+            if (event.key === "Backspace") {
+                deleteNumber();
+            }
+
+            if (event.key === "Escape") {
+                clearCalculator();
+            }
+        });
+
+    </script>
+
+</body>
+</html>
